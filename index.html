@@ -188,5 +188,50 @@ window.LM_VOL_CONFIG = function () {
   }catch(e){}
 })();
 </script>
+<!-- (13-nov-2026, Iago · «Qué suma v2», C1) «cada capítulo cuenta al llegar al 75 %»: el Blues le dice al latido cuánto lleva hecho del acto
+     (data-lm-ejercicio = «acto-1»…«acto-5» y data-lm-progreso, 0–1, en <html>; el 5, sala de práctica, sin progreso; el latido lo manda a la campana cada 5 s). Se mide por PLANOS terminados de verdad (el motor marca
+     «plano hecho» solo al acabar sus líneas e interacciones; saltar con ← → o con los puntos NO cuenta) más un crédito parcial (máx. 0,9 de
+     plano) por el tiempo que el plano está en marcha (sin pausa y con la pestaña a la vista). Al «Fin del acto» (último plano terminado y
+     al menos el 85 % hecho) llega a 1. Nunca baja (se guarda en este navegador, lm_blues_vistos). Fuera del acto (portada y precarga) se
+     quita el atributo. No cambia nada del motor: solo escucha B.progreso.plano. Quitarlo: borrar este bloque. -->
+<script>
+(function () {
+  var B = window.BLUES, K = 'lm_blues_vistos', V = null, ult = performance.now(), EJERCICIO = true;
+  if (!B || !B.motor || !B.progreso) return;
+  function cargar() { if (V) return; try { V = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { V = {}; } }
+  function guardar() { try { localStorage.setItem(K, JSON.stringify(V)); } catch (e) {} }
+  function reg(n) { cargar(); var d = B.DIAS && B.DIAS[n]; if (!d) return null; if (!V[n]) { V[n] = { d: {}, t: {}, f: 0, m: 0 }; /* planos que ya acabó de verdad antes de este bloque */ try { var pr = B.progreso.leer().planos || {}; d.planos.forEach(function (p, i) { if (pr[p.id]) V[n].d[i] = 1; }); } catch (e) {} } return V[n]; }
+  function est(p) { return p && p.inter ? 60 : 20; }
+  function suma(n) {
+    var d = B.DIAS[n], r = reg(n); if (!d || !r) return 0; var s = 0;
+    d.planos.forEach(function (p, i) { s += r.d[i] ? 1 : Math.min(.9, (+r.t[i] || 0) / est(p)); });
+    return s / d.planos.length;
+  }
+  /* el motor llama a B.progreso.plano(dia, i, id) con id al ACABAR el plano de forma natural (y con id null al empezarlo) */
+  var orig = B.progreso.plano;
+  B.progreso.plano = function (dia, i, id) {
+    var out = orig.apply(this, arguments);
+    try { if (id) { var r = reg(dia); if (r && !r.d[i]) { r.d[i] = 1; guardar(); } } } catch (e) {}
+    return out;
+  };
+  function tic() {
+    try {
+      var h = document.documentElement, M = B.motor, d = M.dia && M.dia(), i = M.indice ? M.indice() : -1, ahora = performance.now(), dt = Math.min(1.5, (ahora - ult) / 1000); ult = ahora;
+      if (EJERCICIO) { var e = !d ? 'portada' : 'acto-' + d.n; if (h.getAttribute('data-lm-ejercicio') !== e) h.setAttribute('data-lm-ejercicio', e); }
+      if (!d || !(i >= 0) || d.n === 5) {  /* el capítulo 5 (sala de práctica) lleva nombre pero no avance que cuente */ if (h.hasAttribute('data-lm-progreso')) h.removeAttribute('data-lm-progreso'); return; }
+      var r = reg(d.n); if (!r) return; var cambio = false;
+      var fin = document.getElementById('findia'), enFin = !!(fin && fin.classList.contains('on'));
+      if (!enFin && !B.pausado && !document.hidden && i < d.planos.length && !r.d[i]) { r.t[i] = (+r.t[i] || 0) + dt; cambio = true; }
+      var s = suma(d.n);
+      if (enFin && !r.f && r.d[d.planos.length - 1] && s >= .85) { r.f = 1; cambio = true; }
+      var a = r.f ? 1 : Math.min(.999, s); if (a > r.m) { r.m = a; cambio = true; } else a = r.m;
+      if (cambio && (r.f || a !== r.g)) { r.g = a; guardar(); }
+      var txt = a.toFixed(3); if (h.getAttribute('data-lm-progreso') !== txt) h.setAttribute('data-lm-progreso', txt);
+    } catch (e) {}
+  }
+  setInterval(tic, 1000);
+  window.__bluesProgreso = function (n) { var r = reg(n); return r ? (r.f ? 1 : Math.max(r.m, Math.min(.999, suma(n)))) : 0; };
+})();
+</script>
 <script src="https://ge.lmathome.es/piel/latido.js?v=1" defer></script><!-- (15-oct-2026, Iago) trabajo por libre: el latido para la campana del Diario. Para quitarlo: borrar esta línea -->
 </body></html>
