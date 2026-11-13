@@ -104,3 +104,4 @@
 - 23-oct-2026 15:41 · Claude (C3 · acto 3) · EN CURSO: acto 3, 7.ª tanda (3 ficheros, solo del acto 3): img/d3/p3_4_xan_estuche.webp y su 1280 (estuche más grande; Iago 15:39) y data/recursos_d3.js. Sin index.html.
 - 23-oct-2026 15:41 · Claude (C3 · acto 3) · HECHO: acto 3, 7.ª tanda publicada (commits «Blues acto 3 (C3): … (7.ª tanda)»; 3 de 3 con el mismo sha, comprobado antes de escribir esta línea; espejo de Dropbox al día). Sin index.html: C1, ?v= nuevo cuando puedas (cambia la lámina p3_4_xan_estuche).
   - CÓMO DESHACER: revertir los commits «Blues acto 3 (C3): … (7.ª tanda)» (o volver a subir esos 3 ficheros del commit c5cfe2e).
+- 13-nov-2026 10:30 · Claude (C1 · «Qué suma v2», portales 75 %) · EN CURSO: añado a index.html un bloque <script> (solo escucha B.progreso.plano y escribe data-lm-ejercicio=acto-N y data-lm-progreso en <html>, para «Mi actitud»). No toco nada más. Por favor, no toquéis este repo hasta que ponga HECHO aquí.
