@@ -129,7 +129,8 @@
      del acto 1 (P1.0, «video» en data/dia1.js), que sigue en el mismo punto del bucle. */
   /* WebM (VP9, 3,9 MB) donde se pueda, que carga en la mitad de tiempo; si no, el MP4 (H.264, 8,2 MB) */
   const vpx = (() => { try { const v = document.createElement('video'); return !!(v.canPlayType && v.canPlayType('video/webm; codecs="vp9"')); } catch (e) { return false; } })();
-  const PORT = { get video() { return (vpx && B.existe('img/portada/fondo_bucle.webm')) ? 'img/portada/fondo_bucle.webm' : 'img/portada/fondo_bucle.mp4'; }, poster: 'img/portada/fondo_poster.webp',
+  /* (24-dic) con js/cine.js, el fondo de la portada y de la carta del acto 1 es la travesía nueva, hecha por código (36 s en bucle) */
+  const PORT = { get video() { const n = B.cine && B.cine.portada && B.cine.portada(); if (n) return n; return (vpx && B.existe('img/portada/fondo_bucle.webm')) ? 'img/portada/fondo_bucle.webm' : 'img/portada/fondo_bucle.mp4'; }, get poster() { return this.video.indexOf('cine/') === 0 && B.existe('cine/portada/poster.webp') ? 'cine/portada/poster.webp' : 'img/portada/fondo_poster.webp'; },
     amb: [{ src: 'sfx/d1/mar_gaviotas.mp3', vol: .42 }, { src: 'sfx/d1/gaviotas_coruna.mp3', vol: .3 }, { src: 'sfx/d1/motor_lejos.mp3', vol: .32 }], sirena: 'sfx/d1/sirena_vapor.mp3' };
   M.PORT = PORT;
   async function preparaPortada() {
@@ -185,7 +186,7 @@
     return v;
   }
   M.videoBarco = videoBarco;
-  B.alPausar.push(on => B.$$('video', escena).forEach(v => { try { if (on) v.pause(); else { const pl = v.play(); if (pl && pl.catch) pl.catch(() => { }); } } catch (e) { } }));
+  B.alPausar.push(on => B.$$('video', escena).forEach(v => { try { if (on) v.pause(); else if (!v._quieta && !v.ended) { const pl = v.play(); if (pl && pl.catch) pl.catch(() => { }); } } catch (e) { } }));
 
   /* ══════════ teclado del ordenador ══════════ */
   function teclas() {
@@ -373,7 +374,7 @@
       if (dia !== d) return;
     }
     escena.classList.remove('precargando');
-    correPlano(B.clamp(desde || 0, 0, d.planos.length - 1));
+    correPlano(B.clamp(desde || 0, 0, d.planos.length - 1), true);
   };
   function recursosDelDia(d) {
     const r = [];
@@ -388,6 +389,7 @@
       if (p.video) r.push(/fondo_bucle\./.test(p.video) ? PORT.video : p.video);   // (21-oct) normalmente ya está en memoria desde la portada   // (ronda 6) sonidos sueltos del plano
       if (p.mapa) { if (p.mapa.silbato) r.push(p.mapa.silbato); if (p.mapa.musA) r.push(p.mapa.musA.src); B.arr(p.mapa.sfx).forEach(s => s && r.push(s.src)); if (p.mapa.icono) r.push(resImg(p.mapa.icono)); }
       B.arr(p.lineas).concat(B.arr(p.despues)).forEach(l => { r.push(l.voz); B.arr(l.sfx).forEach(s => r.push(s.src)); });
+      if (B.cine) r.push.apply(r, B.cine.recursos([rutaImg(p)].concat(Object.keys(p.var || {}).map(q => rutaVar(p, q))), [p]));   // (24-dic) los vídeos de sus láminas y su plano de contexto
       B.arr(p.inter).forEach(it => {
         B.arr(it.recursos).forEach(x => r.push(x));
         B.arr(it.antes).forEach(l => r.push(l.voz));
@@ -405,7 +407,7 @@
   let pequena = false;
   const mideRes = () => { const w = (escena && escena.getBoundingClientRect().width) || innerWidth || 1600; pequena = w * (window.devicePixelRatio || 1) <= 1400; };
   const resImg = r => { if (!r || !pequena) return r; const a = r.replace(/^img\/(d\d+)\//, 'img/$1/1280/'); return B.existe(a) ? a : r; };
-  M.resImg = resImg;
+  M.resImg = resImg; M.pequena = () => pequena;
   const rutaImg = p => resImg(p.img || ('img/d' + p.dia + '/' + p.id.toLowerCase().replace('.', '_') + '.webp'));
   const rutaVar = (p, q) => { const v = (p.var || {})[q]; return resImg(typeof v === 'string' ? v : (v && v.img) || ('img/d' + p.dia + '/' + p.id.toLowerCase().replace('.', '_') + '_' + q.toLowerCase() + '.webp')); };
 
@@ -439,20 +441,29 @@
   M.dia = () => dia; M.indice = () => idx;
 
   /* ══════════ un plano ══════════ */
-  async function correPlano(i) {
+  async function correPlano(i, natural) {
     limpiaPlano();
     $('#findia').classList.remove('on');
     idx = i;
     const p = dia.planos[i]; planoAct = p; tCambio = -1e9; corteAct = null; ultQuien = null;   // un plano puede ABRIR con un plano recurso
     const directo = directoA === i; directoA = -1;
     const c = ctl = B.control();
+    /* (24-dic, Iago: «un plano de contexto cada vez que cambia el sitio») prólogo del plano: solo al avanzar de forma natural */
+    let prologo = 0;
+    if (natural && !directo && B.cine && B.cine.activo()) {
+      hechosBox.innerHTML = ''; pintaPuntos();
+      prologo = await B.cine.contexto(p, c, { monta: ponPlanoSuelto, espera: async (seg, cc) => { let s = false; const t0 = B.ahora(); await esperaSaltable(seg, cc); if (B.ahora() - t0 < seg - .06) s = true; return s ? 'salta' : true; } });
+      if (c.muerto) return;
+    }
     montaPlano(p);
+    if (B.cine) B.cine.sonido(p, c);
     preparaSig(i + 1);   // (ronda 6) y dejar listas las del plano siguiente
     B.ambiente(p.amb || []);
     salpica(p.salpica, c);
     B.musica(p.mus || null);
     ponHechos(p);
-    if (p.pre && !directo) { await esperaSaltable(p.pre, c); if (c.muerto) return; }   // p.pre: segundos de música sola antes de la primera línea
+    const pre = Math.max(p.pre || 0, prologo || 0);   // (24-dic) tras un plano de contexto, un respiro antes de la primera voz
+    if (pre && !directo) { await esperaSaltable(pre, c); if (c.muerto) return; }   // p.pre: segundos de música sola antes de la primera línea
     B.progreso.plano(dia.n, i, null);
     pintaPuntos();
     if (p.titulo && !directo) { await tituloDia(p, c); if (c.muerto) return; }
@@ -468,8 +479,14 @@
     B.progreso.plano(dia.n, i, p.id); pintaPuntos();
     const ok = await esperaSaltable(p.mapa ? (p.mapa.tras == null ? 3.2 : p.mapa.tras) : p.espera == null ? 1.4 : p.espera, c);
     if (c.muerto) return;
-    if (i + 1 < dia.planos.length) correPlano(i + 1); else finDia();
+    if (i + 1 < dia.planos.length) correPlano(i + 1, true); else finDia();
   }
+  /* (24-dic) un plano sin láminas ni frases (el de contexto): entra fundiendo sobre el anterior, como los demás */
+  function ponPlanoSuelto(el) {
+    const viejo = planoEl; pelicula.appendChild(el); void el.offsetWidth; el.classList.add('on'); retira(viejo); planoEl = el;
+  }
+  /* el que se va se queda debajo, entero, hasta que el nuevo lo tapa: sin bajón a negro en medio del fundido */
+  function retira(viejo) { if (!viejo) return; viejo.classList.add('sale'); viejo.classList.remove('on'); setTimeout(() => { B.$$('video', viejo).forEach(v => { try { v.pause(); } catch (e) { } }); viejo.remove(); }, 1000); }
   /* (ronda 6, Iago en el aula: «más sonidos ambiente en las calderas, hay momentos medio callados: golpes metálicos, aire a
      presión») SALPICADO: sonidos sueltos que salen a ratos y sin orden fijo mientras dura el plano (también en su interacción).
      p.salpica = { cada: [mín, máx] s, sonidos: [{ src, vol: [a, b] }…] }: nunca el mismo dos veces seguidas, con algo de variación
@@ -526,28 +543,29 @@
   /* montar la imagen del plano: maestra + variantes (o el provisional) */
   function montaPlano(p) {
     const viejo = planoEl;
-    const el = B.el('div', 'plano');
+    const el = B.el('div', 'plano'); el.dataset.p = p.id;
     const kbEl = B.el('div', 'kb');
     el.appendChild(kbEl);
     const rM = rutaImg(p);
     const vp = p.video && /fondo_bucle\./.test(p.video) ? videoBarco('lam maestra vid') : null;   // (21-oct) el barco de la portada
     if (vp) kbEl.appendChild(vp);
     else if (B.img[rM]) {
-      const im = B.el('img', 'lam maestra'); im.src = B.img[rM]; im.alt = p.desc || p.id; im.draggable = false; kbEl.appendChild(im);
+      const im = B.el('img', 'lam maestra'); im.src = B.img[rM]; im.dataset.r = rM; im.alt = p.desc || p.id; im.draggable = false; kbEl.appendChild(im);
       Object.keys(p.var || {}).forEach(q => {
         const r = rutaVar(p, q);
-        if (B.img[r]) { const v = B.el('img', 'lam var'); v.src = B.img[r]; v.dataset.q = q; v.alt = ''; v.draggable = false; kbEl.appendChild(v); }
+        if (B.img[r]) { const v = B.el('img', 'lam var'); v.src = B.img[r]; v.dataset.r = r; v.dataset.q = q; v.alt = ''; v.draggable = false; kbEl.appendChild(v); }
       });
     } else kbEl.appendChild(provisional(p, rM));
     pelicula.appendChild(el);
-    if (B.vida && B.VIDA && !vp) B.vida.pon(el, B.VIDA[p.id]);   // con el vídeo, la vida de la lámina no casa: fuera   // (Iago, 19-oct) fuego, luces, humo, pájaros… (js/vida.js + data/vida.js)
+    const conCine = !vp && B.cine && B.cine.tiene(rM);   // (24-dic) la lámina ya se mueve en su vídeo: sin los efectos de lienzo encima
+    if (B.vida && B.VIDA && !vp && !conCine) B.vida.pon(el, B.VIDA[p.id]);   // con el vídeo, la vida de la lámina no casa: fuera   // (Iago, 19-oct) fuego, luces, humo, pájaros… (js/vida.js + data/vida.js)
     void el.offsetWidth; el.classList.add('on');
-    if (viejo) { viejo.classList.remove('on'); setTimeout(() => viejo.remove(), 1000); }
+    retira(viejo);
     planoEl = el; el._kb = kbEl;
     B.$$('.lam', kbEl).forEach(prepara);   // (ronda 6) descodificar ya todas las láminas del plano (gestos, cortes, recursos)
     if (p.mapa) montaMapa(p, kbEl);
     const ip =B.arr(p.inter).find(it => it && it.previa && kbEl.querySelector('.lam.var[data-q="' + it.previa + '"]'));
-    if (ip) { el._base = ip.previa; ponVariante(null); }
+    if (ip) { el._base = ip.previa; ponVariante(null); } else if (B.cine) B.cine.ve(el);
     /* cámara: si no la trae, una distinta para cada plano */
     const dur = p.cam && p.cam.dur || duracionEstimada(p);
     const alterno = idx % 2 === 0;
@@ -760,12 +778,15 @@
     const hay = !!vis && !!planoEl.querySelector('.lam.var[data-q="' + vis + '"]');
     planoEl._vis = hay ? vis : null; planoEl._recurso = hay && /^RECURSO_|_CERCA$/.test(vis);
     planoEl.classList.toggle('en-corte', planoEl._recurso);
+    if (B.cine) B.cine.ve(planoEl);
     B.$$('.chapa', planoEl).forEach(v => v.classList.toggle('habla', !!q && v.dataset.q === q));
     const p = planoAct, f = q && p && ((p.foco && p.foco[q]) || (p.var && p.var[q] && p.var[q].foco));
     focoObj = { s: 0, x: .5, y: .5 };   // (Iago, 19-oct, 22:40) sin acercarse a la cara del que habla: NADA de movimientos de cámara (el foco solo sirve para los bocadillos)
     void f;
   }
   M.ponVariante = ponVariante;
+  /* (24-dic) si el vídeo no va fluido, js/cine.js lo quita y vuelven los efectos de antes sobre la lámina quieta */
+  M.sinCine = () => { if (dia && planoAct && planoEl && planoEl._kb && B.vida && B.VIDA && !planoEl.querySelector('.vida')) B.vida.pon(planoEl, B.VIDA[planoAct.id]); };
 
   /* Ken Burns continuo + leve acercamiento al que habla */
   function aplicaKB(t) {
@@ -879,7 +900,10 @@
       const dv = (l.voz && B.buf[l.voz] ? B.buf[l.voz].duration : durTexto(l.texto)) + (l.espera || 0);
       let v = l.var !== undefined ? l.var : l.quien;
       if (v && v !== '-') v = eligePlano(v, l, dv);
-      ponVariante(v && v !== '-' ? v : null);
+      const vv = v && v !== '-' ? v : null;
+      if (l.tarde && esCorte(planoAct, vv)) {   // (24-dic, Iago) «tarde»: la voz empieza sobre el plano que había y el corte llega esos segundos después
+        ponVariante(null); const pl = planoEl; B.espera(l.tarde, c).then(ok => { if (ok && planoEl === pl && ultTexto === String(l.texto || '')) ponVariante(vv); });
+      } else ponVariante(vv);
       const g = esperaLamina();
       if (g) g.then(() => { if (c && c.muerto) return res(false); arranca(); }); else arranca();
       function arranca() {

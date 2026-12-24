@@ -311,7 +311,7 @@
     cargando = fetch(src).then(r => r.arrayBuffer()).then(a => B.ac().decodeAudioData(a)).then(b => (bufSon = b)).catch(() => null);
     return cargando;
   };
-  const datos = () => { try { const d = B.motor.dia(); if (!d || d.n !== 2) return null; const p = d.planos[B.motor.indice()]; return p && p.id === PLANO && p.video ? p.video : null; } catch (e) { return null; } };
+  const datos = () => { try { const d = B.motor.dia(); if (!d || d.n !== 2) return null; const p = d.planos[B.motor.indice()]; return p && p.id === PLANO && p.video && !(B.cine && B.cine.activo() && B.cine.tiene(p.img)) ? p.video : null; } catch (e) { return null; } };
   function pon(planoEl, v) {
     if (planoEl._d2video) return; planoEl._d2video = true;
     const kb = planoEl.querySelector('.kb') || planoEl;

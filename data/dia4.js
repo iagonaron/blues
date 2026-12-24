@@ -313,7 +313,8 @@ BLUES.dia(4, {
      "quien": "ELI",
      "texto": "Weeksville. Lo fundaron negros libres hace noventa años, cuando en el Sur aún había esclavitud.",
      "voz": "voz/d4/d4_012.mp3",
-     "var": "RECURSO_WEEKSVILLE"
+     "var": "RECURSO_WEEKSVILLE",
+     "tarde": 2.7
     },
     {
      "id": "d4_014",
@@ -597,7 +598,8 @@ BLUES.dia(4, {
    },
    "var": {
     "JOHN": "img/d4/p4_4_john.webp",
-    "RECURSO_CILINDRO": "img/d4/p4_4_recurso_cilindro.webp"
+    "RECURSO_CILINDRO": "img/d4/p4_4_recurso_cilindro_gira.webp",
+    "RECURSO_CILINDRO_PARA": "img/d4/p4_4_recurso_cilindro_para.webp"
    },
    "despues": [
     {
@@ -633,7 +635,7 @@ BLUES.dia(4, {
      "quien": "ELI",
      "texto": "Ahí se acaba. Al cilindro se le acabó la cera antes que la canción. Nunca supe qué quería tocarte.",
      "voz": "voz/d4/d4_028.mp3",
-     "var": "RECURSO_CILINDRO"
+     "var": "RECURSO_CILINDRO_PARA"
     }
    ],
    "inter": {
@@ -784,14 +786,6 @@ BLUES.dia(4, {
      "texto": "¡Esa es la canción de John! La tocaba cada domingo en este porche. Pero así…",
      "voz": "voz/d4/d4_036.mp3",
      "var": "ELI_CERCA"
-    },
-    {
-     "id": "d4_037",
-     "quien": "ELI",
-     "texto": "¡Eso era lo que quería tocarte en el cilindro!",
-     "voz": "voz/d4/d4_037.mp3",
-     "var": "ELI_PENA_CERCA",
-     "fijo": true
     }
    ],
    "nombre": "El porche",

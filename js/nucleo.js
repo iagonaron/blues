@@ -281,6 +281,26 @@ window.BLUES = window.BLUES || {};
   B.esImagen = r => /\.(webp|jpe?g|png|avif|gif)$/i.test(r);
   B.esVideo = r => /\.(mp4|m4v|webm)$/i.test(r);   // (21-oct) vídeos (la portada): se bajan enteros y se sirven desde la memoria
   B.vid = B.vid || {};
+  /* (24-dic) los vídeos de cine/ se quedan guardados en el navegador (Cache Storage): solo se bajan la primera vez. Al cambiar
+     B.CINE.v se tiran los de la versión anterior. Si el navegador no deja (modo privado, sin sitio…), se bajan como siempre. */
+  let caja = null;
+  function abreCaja() {
+    if (caja) return caja;
+    const nom = 'blues-cine-' + ((B.CINE && B.CINE.v) || '0');
+    return caja = (async () => {
+      if (!window.caches) return null;
+      const ks = await caches.keys(); ks.forEach(k => { if (/^blues-cine-/.test(k) && k !== nom) caches.delete(k); });
+      return caches.open(nom);
+    })().catch(() => null);
+  }
+  const urlCaja = r => r + '?v=' + ((B.CINE && B.CINE.v) || '0'), conPlazo = (p, ms) => Promise.race([p, new Promise(ok => setTimeout(() => ok(null), ms))]).catch(() => null);
+  async function deCaja(r) {
+    const c = await conPlazo(abreCaja(), 3000), m = c && await conPlazo(c.match(urlCaja(r)), 4000);
+    return m || fetch(urlCaja(r));
+  }
+  function aCaja(r, datos) {   // se guarda entero, ya descargado (sin partir la descarga en dos, que con vídeos grandes se atasca)
+    abreCaja().then(async c => { if (!c || await c.match(urlCaja(r))) return; await c.put(urlCaja(r), new Response(datos, { headers: { 'Content-Type': datos.type || 'video/mp4', 'Content-Length': String(datos.size) } })); }).catch(() => { });
+  }
   B.precarga = async function (rutas, alProgreso) {
     const lista = Array.from(new Set(rutas.filter(Boolean)));
     const paqs = new Set(lista.filter(r => !B.buf[r] && enPaq(r)).map(r => enPaq(r)[0]).filter(p => !paqHechos.has(p)));
@@ -292,13 +312,13 @@ window.BLUES = window.BLUES || {};
     const cola = hay.slice();
     async function uno(r) {
       try {
-        const resp = await fetch(r);
+        const resp = B.esVideo(r) && /^cine\//.test(r) ? await deCaja(r) : await fetch(r);
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         let datos;
         if (resp.body && resp.body.getReader) {
           const lec = resp.body.getReader(), trozos = []; let n = 0;
           for (; ;) { const { done, value } = await lec.read(); if (done) break; trozos.push(value); n += value.length; enCurso[r] = n; avisa(); }
-          datos = new Blob(trozos);
+          datos = new Blob(trozos, B.esVideo(r) ? { type: /webm$/.test(r) ? 'video/webm' : 'video/mp4' } : undefined);
         } else datos = await resp.blob();
         if (B.esAudio(r) && paqs.has(r)) {
           const ab = await datos.arrayBuffer();   // los paquetes se descodifican de uno en uno (cada uno ocupa mucha memoria hasta recortarlo)
@@ -309,6 +329,7 @@ window.BLUES = window.BLUES || {};
           B.buf[r] = await new Promise((ok, mal) => B.ac().decodeAudioData(ab, ok, mal));
         } else if (B.esVideo(r)) {
           B.vid[r] = URL.createObjectURL(datos);
+          if (/^cine\//.test(r)) aCaja(r, datos);
         } else if (B.esImagen(r)) {
           const url = URL.createObjectURL(datos);
           const im = new Image(); im.src = url;

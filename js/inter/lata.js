@@ -14,7 +14,7 @@
     const ctl = op.ctl;
     const fondo = U.fondo(caja);
     /* con la lámina de verdad (la lata ya abierta en la imagen), el fondo se desenfoca para no destripar la sorpresa */
-    if (document.querySelector('#pelicula .plano.on .lam.maestra')) { fondo.style.background = 'rgba(8,6,4,.55)'; fondo.style.backdropFilter = fondo.style.webkitBackdropFilter = 'blur(calc(var(--u)*.9))'; }
+    if (document.querySelector('#pelicula .plano.on .lam.maestra')) { fondo.style.background = 'rgba(8,6,4,.55)'; fondo.style.backdropFilter = fondo.style.webkitBackdropFilter = 'blur(calc(var(--u)*.9))'; if (B.cine) B.cine.quieta(ctl); }
     const enun = U.panel(caja, { left: '50%', top: '6%', transform: 'translateX(-50%)', textAlign: 'center', padding: 'calc(var(--u)*.8) calc(var(--u)*1.8)' });
     enun.innerHTML = '<div class="i-tit">La lata</div><div class="i-enun">Ábrela: haz clic en la tapa.</div>';
     const lata = B.el('div', 'brilla');
