@@ -114,3 +114,5 @@
 - 25-dic-2026 01:55 · Claude (la misma conversación) · HECHO: acto 4, fuera el carro del fondo de p4_2_recurso_weeksville y de p4_2 (norma de Iago: ningún animal de tiro). Láminas (1920 y 1280) y sus vídeos, con nombre nuevo (_v2.mp4) para que ningún navegador use el guardado. Los vídeos anteriores se quedan en cine/d4/.
   - CÓMO DESHACER: git revert de este commit.
 - 25-dic-2026 23:35 · Claude (conversación «Mejora del portal de blues», petición de Iago de las 22:34) · EN CURSO: la travesía de la portada y de la intro del acto 1 pasa a tener UN solo barco (el humo se deshace solo y después queda el mar sin barco). Ficheros: cine/portada/travesia.mp4 (y 720/), cine/portada/poster.webp, data/cine.js, js/cine.js, js/motor.js e index.html.
+- 25-dic-2026 23:45 · Claude (la misma conversación) · HECHO: travesía con un solo barco publicada (commit 42da8f6). En la intro del acto 1 empieza siempre desde el principio: pasa el vapor, su humo se deshace y queda el mar sin barco (bucle de 36 s). Los vídeos de antes (portada.mp4) se quedan en cine/portada/.
+  - CÓMO DESHACER: git revert 42da8f6.
