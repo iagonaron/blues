@@ -35,7 +35,7 @@
   C.deLamina = deLamina;
   C.tiene = r => { const u = deLamina(r); return !!(u && B.vid[u]); };
 
-  C.portada = () => on ? talla('cine/portada/portada.mp4') : null;
+  C.portada = () => on ? talla('cine/portada/travesia.mp4') : null;
 
   /* lo que hay que bajar con el acto */
   C.recursos = function (laminas, planos) {

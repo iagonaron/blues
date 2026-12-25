@@ -130,7 +130,7 @@
   /* WebM (VP9, 3,9 MB) donde se pueda, que carga en la mitad de tiempo; si no, el MP4 (H.264, 8,2 MB) */
   const vpx = (() => { try { const v = document.createElement('video'); return !!(v.canPlayType && v.canPlayType('video/webm; codecs="vp9"')); } catch (e) { return false; } })();
   /* (24-dic) con js/cine.js, el fondo de la portada y de la carta del acto 1 es la travesía nueva, hecha por código (36 s en bucle) */
-  const PORT = { get video() { const n = B.cine && B.cine.portada && B.cine.portada(); if (n) return n; return (vpx && B.existe('img/portada/fondo_bucle.webm')) ? 'img/portada/fondo_bucle.webm' : 'img/portada/fondo_bucle.mp4'; }, get poster() { return this.video.indexOf('cine/') === 0 && B.existe('cine/portada/poster.webp') ? 'cine/portada/poster.webp' : 'img/portada/fondo_poster.webp'; },
+  const PORT = { get video() { const n = B.cine && B.cine.portada && B.cine.portada(); if (n) return n; return (vpx && B.existe('img/portada/fondo_bucle.webm')) ? 'img/portada/fondo_bucle.webm' : 'img/portada/fondo_bucle.mp4'; }, get poster() { return this.video.indexOf('cine/') === 0 && B.existe('cine/portada/travesia.webp') ? 'cine/portada/travesia.webp' : 'img/portada/fondo_poster.webp'; },
     amb: [{ src: 'sfx/d1/mar_gaviotas.mp3', vol: .42 }, { src: 'sfx/d1/gaviotas_coruna.mp3', vol: .3 }, { src: 'sfx/d1/motor_lejos.mp3', vol: .32 }], sirena: 'sfx/d1/sirena_vapor.mp3' };
   M.PORT = PORT;
   async function preparaPortada() {
@@ -173,13 +173,18 @@
   }
   /* el vídeo del barco en un contenedor (portada o plano), en el punto del bucle donde se quedó */
   M._tBarco = 0;
-  function videoBarco(cls) {
+  /* (25-dic-2026, Iago: «que solo se vea un barco en esa secuencia… el humo sigue hasta que se deshace solo») travesia.mp4 trae primero la
+     travesía (un barco, y su humo hasta que se disuelve) y detrás el mismo mar SIN barco: al llegar al final vuelve solo a la parte del mar
+     (B.CINE.travesia = segundo en que empieza). En el acto (desdeCero) la travesía empieza siempre por el principio */
+  function videoBarco(cls, desdeCero) {
     const url = B.vid[PORT.video]; if (!url) return null;
+    const mar = PORT.video.indexOf('cine/') === 0 && B.CINE && B.CINE.travesia || 0;
     const v = document.createElement('video');
-    v.className = cls; v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true; v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+    v.className = cls; v.muted = true; v.loop = !mar; v.playsInline = true; v.autoplay = true; v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
     if (B.img[PORT.poster]) v.poster = B.img[PORT.poster];
     v.src = url;
-    const t = M._tBarco || 0;
+    if (mar) v.addEventListener('ended', () => { try { v.currentTime = mar; const q = v.play(); if (q && q.catch) q.catch(() => { }); } catch (e) { } });
+    const t = desdeCero && mar ? 0 : (M._tBarco || 0);
     v.addEventListener('loadedmetadata', () => { try { v.currentTime = t % (v.duration || 38); } catch (e) { } }, { once: true });
     v.addEventListener('timeupdate', () => { M._tBarco = v.currentTime; });
     const pl = v.play(); if (pl && pl.catch) pl.catch(() => { });
@@ -547,7 +552,7 @@
     const kbEl = B.el('div', 'kb');
     el.appendChild(kbEl);
     const rM = rutaImg(p);
-    const vp = p.video && /fondo_bucle\./.test(p.video) ? videoBarco('lam maestra vid') : null;   // (21-oct) el barco de la portada
+    const vp = p.video && /fondo_bucle\./.test(p.video) ? videoBarco('lam maestra vid', true) : null;   // (21-oct) el barco de la portada
     if (vp) kbEl.appendChild(vp);
     else if (B.img[rM]) {
       const im = B.el('img', 'lam maestra'); im.src = B.img[rM]; im.dataset.r = rM; im.alt = p.desc || p.id; im.draggable = false; kbEl.appendChild(im);

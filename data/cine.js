@@ -2,6 +2,7 @@
 (function (B) {
 B.CINE = {
  "v": "20261224a",
+ "travesia": 44.5,
  "lam": {
   "img/d1/p1_1.webp": "cine/d1/p1_1.mp4",
   "img/d1/p1_1_avoa.webp": "cine/d1/p1_1_avoa.mp4",
@@ -943,8 +944,8 @@ B.RECURSOS = Object.assign(B.RECURSOS || {}, {
 "cine/d5/p5_1.mp4": 2216447,
 "cine/d5/p5_1_eli_cerca.mp4": 1114886,
 "cine/d5/p5_1_recurso_silla.mp4": 1136622,
-"cine/portada/720/portada.mp4": 6712037,
-"cine/portada/portada.mp4": 14823840,
-"cine/portada/poster.webp": 255910
+"cine/portada/720/travesia.mp4": 15116681,
+"cine/portada/travesia.mp4": 33283612,
+"cine/portada/travesia.webp": 295384
 });
 })(window.BLUES);
